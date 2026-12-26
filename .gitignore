@@ -1,0 +1,4 @@
+__pycache__/
+
+# collect.py makes this file
+site/events.json
