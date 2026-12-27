@@ -2,10 +2,14 @@
 import requests
 import json
 import os
+import re
+import html
+import pandas as pd
 from datetime import date, datetime, timedelta
 
 DAYS = 30
 KULTUR_API = "https://api-v2.kulturdaten.berlin/api"
+TICKETS_URL = "https://www.berlin.de/tickets/"
 
 # tell the website who is asking
 HEADERS = {"User-Agent": "berlin-event-calendar/1.0 (student project)"}
@@ -25,6 +29,26 @@ KULTUR_TYPES = {
     "Recreation": "social", "Seniors": "social", "Women": "social",
     "WeeklyMarkets": "market",
     "ChristmasTime": "christmas"
+}
+
+# pages on berlin.de/tickets
+TICKET_TYPES = {
+    "party": "party",
+    "silvester": "party",
+    "electronic-dance": "party",
+    "pop-rock": "music", "hiphop": "music", "jazz": "music",
+    "klassische-konzerte": "music",
+    "oper": "music",
+    "konzert-highlights": "music", "schlager-volksmusik": "music",
+    "musical": "theater",
+    "theater": "theater",
+    "show": "theater",
+    "tanz": "dance",
+    "comedy": "comedy", "kabarett": "comedy",
+    "sport": "sport",
+    "kinder": "kids",
+    "literatur": "books",
+    "bildung-vortraege": "talk"
 }
 
 
@@ -99,6 +123,58 @@ def get_kultur(start, end):
     return events
 
 
+def get_tickets(start, end):
+    events = {}
+    for name in TICKET_TYPES:
+        r = requests.get(TICKETS_URL + name + "/", headers=HEADERS, timeout=40)
+        r.encoding = "utf-8"
+
+        # every event has a json block for google in the page, easier than reading the html
+        blocks = re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', r.text, re.S)
+        for block in blocks:
+            e = json.loads(block)
+            # some old shows only have a year as the date
+            if "location" not in e or len(e.get("startDate", "")) < 16:
+                continue
+            # the same event can be on more than one page
+            if e["url"] in events:
+                types = events[e["url"]]["types"]
+                if TICKET_TYPES[name] not in types:
+                    types.append(TICKET_TYPES[name])
+                continue
+
+            # times on the page are utc
+            when = pd.to_datetime(e["startDate"]).tz_convert("Europe/Berlin")
+            day = str(when.date())
+            if day < start or day > end:
+                continue
+
+            # cheapest ticket
+            price = None
+            for offer in e.get("offers", []):
+                if offer.get("price") and (price == None or float(offer["price"]) < price):
+                    price = float(offer["price"])
+
+            place = e["location"]
+            address = place.get("address", {})
+            event = {
+                "title": html.unescape(e["name"]),
+                "text": html.unescape(e.get("description", "")),
+                "date": day,
+                "end_date": day,
+                "time": when.strftime("%H:%M"),
+                "end_time": "",
+                "types": [TICKET_TYPES[name]],
+                "place": html.unescape(place.get("name", "")) + ", " + address.get("streetAddress", ""),
+                "zip": address.get("postalCode", ""),
+                "price": price,
+                "url": e["url"],
+                "source": "berlin.de/tickets"
+            }
+            events[e["url"]] = event
+    return list(events.values())
+
+
 def sort_key(event):
     return event["date"] + event["time"]
 
@@ -110,6 +186,8 @@ def main():
 
     events = get_kultur(start, end)
     print("kulturdaten", len(events))
+    events += get_tickets(start, end)
+    print("+ tickets", len(events))
     events.sort(key=sort_key)
 
     updated = datetime.now().strftime("%Y-%m-%d %H:%M")
