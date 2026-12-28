@@ -10,6 +10,8 @@ from datetime import date, datetime, timedelta
 DAYS = 30
 KULTUR_API = "https://api-v2.kulturdaten.berlin/api"
 TICKETS_URL = "https://www.berlin.de/tickets/"
+VHS_URL = "https://vhsit.berlin.de/VHSKURSE/OpenData/Kurse.json"
+DEMOS_URL = "https://www.berlin.de/polizei/service/versammlungsbehoerde/versammlungen-aufzuege/"
 
 # tell the website who is asking
 HEADERS = {"User-Agent": "berlin-event-calendar/1.0 (student project)"}
@@ -49,6 +51,23 @@ TICKET_TYPES = {
     "kinder": "kids",
     "literatur": "books",
     "bildung-vortraege": "talk"
+}
+
+# courses of the adult schools (vhs) have numbers like 3.02, the first one is the big topic
+VHS_TYPES = {
+    "1": "talk",
+    "2": "creative",
+    "2.01": "books", "2.02": "books",
+    "2.04": "theater",
+    "2.05": "dance",
+    "2.13": "music",
+    "3": "health",
+    "3.01": "wellness",
+    "3.02": "sport",
+    "3.05": "food",
+    "4": "language",
+    "5": "work",
+    "5.01": "computer", "5.02": "computer"
 }
 
 
@@ -175,6 +194,101 @@ def get_tickets(start, end):
     return list(events.values())
 
 
+# in the vhs file one item is a dict but more items are a list
+def as_list(x):
+    if x == None:
+        return []
+    if type(x) == list:
+        return x
+    return [x]
+
+
+def get_vhs(start, end):
+    # this file is 76 MB, so it takes a while
+    r = requests.get(VHS_URL, headers=HEADERS, timeout=120)
+    courses = r.json()["veranstaltungen"]["veranstaltung"]
+
+    events = []
+    for c in courses:
+        if c["beginn_datum"] < start or c["beginn_datum"] > end:
+            continue
+        # consulting hours are not really events
+        if c["veranstaltungsart"] == "Beratung":
+            continue
+
+        number = ""
+        if c["dvv_kategorie"]:
+            number = c["dvv_kategorie"].get("#text") or ""
+        types = [VHS_TYPES.get(number) or VHS_TYPES.get(number[:1], "course")]
+
+        # some courses have no place and no dates
+        dates = []
+        places = []
+        if c.get("ortetermine"):
+            dates = as_list(c["ortetermine"].get("termin"))
+            places = as_list(c["ortetermine"].get("adresse"))
+
+        text = c["untertitel"] or ""
+        for t in as_list(c["text"]):
+            text += "\n" + (t.get("text") or "")
+
+        event = {
+            "title": c["name"],
+            "text": text,
+            "date": c["beginn_datum"],
+            "end_date": c["beginn_datum"],
+            "time": "",
+            "end_time": "",
+            "types": types,
+            "place": "Volkshochschule " + c["bezirk"],
+            "zip": "",
+            "price": None,
+            "url": c["webadresse"]["uri"],
+            "source": "vhs"
+        }
+        if c["preis"]["betrag"]:
+            event["price"] = float(c["preis"]["betrag"])
+        if len(dates) > 0:
+            event["time"] = dates[0].get("beginn_uhrzeit") or ""
+            event["end_time"] = dates[0].get("ende_uhrzeit") or ""
+        if len(places) > 0:
+            event["place"] = (places[0].get("lehrstaette") or "") + ", " + (places[0].get("strasse") or "")
+            event["zip"] = places[0].get("plz") or ""
+            if places[0].get("behindertenzugang") == "true":
+                event["facilities"] = ["wheelchair"]
+        if "online_angebot" in str(c.get("merkmale")):
+            event["where"] = "online"
+        events.append(event)
+    return events
+
+
+def get_demos(start, end):
+    r = requests.get(DEMOS_URL + "index.php/index/all.json?q=", headers=HEADERS, timeout=40)
+    events = []
+    for row in r.json()["index"]:
+        # 05.12.2026 -> 2026-12-05
+        parts = row["datum"].split(".")
+        day = parts[2] + "-" + parts[1] + "-" + parts[0]
+        if day < start or day > end:
+            continue
+        events.append({
+            "title": row["thema"],
+            "text": row["aufzugsstrecke"] or "",
+            "date": day,
+            "end_date": day,
+            "time": row["von"],
+            "end_time": row["bis"],
+            "types": ["politics"],
+            "place": row["strasse_nr"] or "",
+            "zip": row["plz"] or "",
+            "price": 0,
+            "where": "outdoor",
+            "url": DEMOS_URL,
+            "source": "Berlin police"
+        })
+    return events
+
+
 def sort_key(event):
     return event["date"] + event["time"]
 
@@ -188,6 +302,10 @@ def main():
     print("kulturdaten", len(events))
     events += get_tickets(start, end)
     print("+ tickets", len(events))
+    events += get_vhs(start, end)
+    print("+ vhs", len(events))
+    events += get_demos(start, end)
+    print("+ demos", len(events))
     events.sort(key=sort_key)
 
     updated = datetime.now().strftime("%Y-%m-%d %H:%M")
