@@ -6,6 +6,7 @@ import re
 import html
 import pandas as pd
 from datetime import date, datetime, timedelta
+from rules import add_details
 
 DAYS = 30
 KULTUR_API = "https://api-v2.kulturdaten.berlin/api"
@@ -306,6 +307,9 @@ def main():
     print("+ vhs", len(events))
     events += get_demos(start, end)
     print("+ demos", len(events))
+
+    for event in events:
+        add_details(event)
     events.sort(key=sort_key)
 
     updated = datetime.now().strftime("%Y-%m-%d %H:%M")
