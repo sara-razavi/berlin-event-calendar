@@ -1,0 +1,93 @@
+// names and texts for the page
+
+const texts = {
+  loading: "Loading...",
+  load_error: "Could not load the events. Run collect.py first.",
+  events_found: "events",
+  details: "Details",
+  event_page: "Event page",
+  not_known: "not known",
+  min: "min",
+
+  type: "Type",
+  type_music: "Concerts & music",
+  type_party: "Party",
+  type_theater: "Theater & shows",
+  type_comedy: "Comedy",
+  type_film: "Film",
+  type_art: "Art & museums",
+  type_market: "Markets & festivals",
+  type_christmas: "Christmas & New Year",
+  type_sport: "Sport",
+  type_dance: "Dance",
+  type_wellness: "Yoga & relaxing",
+  type_health: "Health",
+  type_awareness: "Awareness",
+  type_politics: "Politics & demos",
+  type_talk: "Talks & info",
+  type_tour: "Walks & tours",
+  type_food: "Food & cooking",
+  type_creative: "Art & craft classes",
+  type_language: "Language classes",
+  type_computer: "Computer",
+  type_work: "Work & career",
+  type_course: "Learning",
+  type_books: "Books & reading",
+  type_games: "Games",
+  type_kids: "Kids & family",
+  type_social: "Meeting people",
+  type_other: "Other",
+
+  where: "Place",
+  where_indoor: "Indoor",
+  where_outdoor: "Outdoor",
+  where_online: "Online",
+
+  price: "Price",
+  price_0: "free",
+  extra: "Extra costs",
+
+  activity: "Activity",
+  activity_0: "none",
+  activity_1: "a little",
+  activity_2: "medium",
+  activity_3: "a lot",
+
+  duration: "Duration",
+
+  language: "Language",
+  language_any: "not important",
+  language_de: "German",
+  language_en: "English",
+  language_fa: "Persian",
+  language_ar: "Arabic",
+  language_tr: "Turkish",
+  language_ru: "Russian",
+  language_uk: "Ukrainian",
+  language_fr: "French",
+  language_es: "Spanish",
+  language_it: "Italian",
+  language_pl: "Polish",
+  language_pt: "Portuguese",
+  language_el: "Greek",
+  language_sv: "Swedish",
+  language_no: "Norwegian",
+  language_da: "Danish",
+  language_nl: "Dutch",
+  language_ja: "Japanese",
+  language_zh: "Chinese",
+  language_ko: "Korean",
+  language_he: "Hebrew",
+  language_sign: "Sign language",
+
+  bring: "Need to bring",
+  facilities: "Facilities",
+  facilities_wheelchair: "wheelchair access",
+  facilities_lift: "lift",
+  facilities_food: "food or drinks"
+};
+
+function t(key) {
+  return texts[key];
+}
+

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Berlin Event Calendar</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header>
+    <h1>Berlin Event Calendar</h1>
+    <p>What happens in Berlin in the next 30 days.</p>
+    <p><span>Last update</span>: <span id="updated"></span></p>
+  </header>
+
+  <main>
+    <p id="message"></p>
+    <div id="event-list"></div>
+    <button id="more-btn">Show more</button>
+  </main>
+
+  <footer>
+    <p>Some details are guessed from the event text. Check the event page before you go.</p>
+    <p>Data: <a href="https://kulturdaten.berlin">kulturdaten.berlin</a>, <a href="https://daten.berlin.de">Berliner Volkshochschulen (CC BY)</a>,
+      <a href="https://www.berlin.de/tickets/">berlin.de</a>, Berlin police</p>
+    <p>&copy; 2026 Sara Razavi</p>
+  </footer>
+
+  <script src="texts.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
